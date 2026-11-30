@@ -24,7 +24,7 @@ def _venda(custo, canal):
         extra = (0.05 if datetime.date.today() <= datetime.date(2026,12,1) else 0) + 0.03   # Campanha de Destaque ate 01/12
         faixas=[(0,79.99,.20+extra,4.5),(80,99.99,.14+extra,16),(100,199.99,.14+extra,20),(200,1e9,.14+extra,26)]
     else:
-        faixas=[(0,49.99,.10,4),(50,1e9,.06,4)]
+        faixas=[(0,1e9,.12,6)]   # TikTok real: 6% comissao + 6% SFP + R$ 6 (lido no Seller Center 11/11)
     for lo,hi,pc,fx in faixas:
         p=(custo+fx)/(1-pc-LUCRO)
         if p<=hi: return max(p,lo)
@@ -76,12 +76,14 @@ for c in CANAIS:
                 br = lambda v: f"R$ {v:,.2f}".replace(",","X").replace(".",",").replace("X",".")
                 top = m <= 0.7*mx and n >= 70   # preco muito bom e vende facil: etiqueta #COMPRAR (Bruno 24/11)
                 msg = "\n".join(([("🏷 <b>#COMPRAR</b>")] if top else []) + [html.escape(" ".join(t.split())[:90]),
-                                 f"Achado: {br(m)}",
-                                 f"<b>Shopee: {br(vs)}</b>",
-                                 f"<b>TikTok: {br(vt)}</b>",
-                                 f"Facilidade de venda: <b>{n}%</b> ({_rotulo(n)})",
-                                 f"(taxas incluídas, lucro líquido {int(LUCRO*100)}%)",
-                                 f"https://t.me/{post}"])
+                                 "",
+                                 f"💰 Compra: <b>{br(m)}</b>",
+                                 f"🛍 Vender na Shopee: <b>{br(vs)}</b>",
+                                 f"🎵 Vender no TikTok: <b>{br(vt)}</b>",
+                                 f"<i>(preço de venda já com taxas, lucro líquido {int(LUCRO*100)}%)</i>",
+                                 "",
+                                 f"📊 Facilidade de venda: <b>{n}%</b> ({_rotulo(n)})",
+                                 f"🔗 https://t.me/{post}"])
                 info = {"post": post, "titulo": " ".join(t.split())[:90], "achado": round(m, 2),
                         "shopee": round(vs, 2), "tiktok": round(vt, 2), "nota": n, "alvo": k}
                 achados.append((post, msg, info)); break
@@ -123,9 +125,9 @@ for q, k in ALI_TERMOS.items():
         br = lambda v: f"R$ {v:,.2f}".replace(",","X").replace(".",",").replace("X",".")
         top = m <= 0.7*mx and n >= 70
         msg = "\n".join(([("🏷 <b>#COMPRAR</b>")] if top else []) + ["🛒 AliExpress (API própria)", html.escape(" ".join(t.split())[:90]),
-                         f"Achado: {br(m)}", f"<b>Shopee: {br(vs)}</b>", f"<b>TikTok: {br(vt)}</b>",
-                         f"Facilidade de venda: <b>{n}%</b> ({_rotulo(n)})", f"(taxas incluídas, lucro líquido {int(LUCRO*100)}%)",
-                         f"https://pt.aliexpress.com/item/{pid}.html"])
+                         "", f"💰 Compra: <b>{br(m)}</b>", f"🛍 Vender na Shopee: <b>{br(vs)}</b>", f"🎵 Vender no TikTok: <b>{br(vt)}</b>",
+                         f"<i>(preço de venda já com taxas, lucro líquido {int(LUCRO*100)}%)</i>", "",
+                         f"📊 Facilidade de venda: <b>{n}%</b> ({_rotulo(n)})", f"🔗 https://pt.aliexpress.com/item/{pid}.html"])
         achados.append((post, msg, {"post": post, "titulo": " ".join(t.split())[:90], "achado": round(m,2), "shopee": round(vs,2), "tiktok": round(vt,2), "nota": n, "alvo": k}))
         n_q += 1
         if n_q >= 2: break
