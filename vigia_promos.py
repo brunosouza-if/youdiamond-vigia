@@ -60,6 +60,7 @@ def _precos(t):
     return [pref[0] if pref else vals[0][0]] + [v for v, _ in vals]
 
 achados = []
+_IMG = {}
 _BTN = {}
 def _cupom(t):
     """Cupom que veio no post original (Bruno 30/11): vai na mensagem logo abaixo da compra."""
@@ -76,7 +77,9 @@ def _grp_post(txt):
 for c in CANAIS:
     try: pg = get(f"https://t.me/s/{c}")
     except Exception as e: continue
-    for post, txt in re.findall(r'data-post="([^"]+)".*?tgme_widget_message_text[^>]*>(.*?)</div>', pg, re.S):
+    for post, _mid, txt in re.findall(r'data-post="([^"]+)"(.*?)tgme_widget_message_text[^>]*>(.*?)</div>', pg, re.S):
+        _ph = re.search(r"background-image:url\('([^']+)'\)", _mid)
+        if _ph and "data-post=" not in _mid: _IMG["tg:"+post] = html.unescape(_ph.group(1))   # foto REAL do post (Bruno 30/11)
         t = html.unescape(re.sub(r"<[^>]+>", " ", txt)); low = t.lower()
         if post in visto: continue
         if re.search(r"nintendo|switch|placa de v|\brtx\b|\bgtx\b|radeon|celular|smartphone|iphone|galaxy|redmi|\bpoco\b|moto g|(?<!para )(?<!de )(?<!em )(?<!pra )\bjogos?\b|steam|\bpsn\b|gift card|game pass|eshop|epic games|xbox live|cd key|mídia física|midia fisica|espelho|notebook|tablet|\bipad|televis|smart tv|\broku\b|toshiba|\btv (?!box)", low) and "tcl" not in low: continue  # Bruno 24/11: sem placa de video nem celular
@@ -110,7 +113,6 @@ def _chave_ali():
         d = dict(l.strip().split("=",1) for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "memoria", "aliexpress_api.txt")) if "=" in l)
         return d["AppKey"], d["AppSecret"]
     except Exception: return None, None
-_IMG = {}
 def _busca_ali(q):
     import hashlib, hmac
     k, sec = _chave_ali()
@@ -205,12 +207,12 @@ for post,a,info in achados[:4]:
     if not (tok and chat): print(a); continue
     try:
         _b = _BTN.get(post); _rm = json.dumps({"inline_keyboard": [[{"text": _b[0], "url": _b[1]}]]}) if _b else None
-        _img = _IMG.get(post.split(":",1)[-1]) if post.startswith("aliexpress:") else None
+        _img = _IMG.get(post.split(":",1)[-1]) if post.startswith("aliexpress:") else _IMG.get("tg:"+post)
         try:
             if _img and len(a) <= 1000: get(f"https://api.telegram.org/bot{tok}/sendPhoto", urllib.parse.urlencode({"chat_id":chat,"photo":_img,"caption":a,"parse_mode":"HTML", **({"reply_markup":_rm} if _rm else {})}).encode())
             else: raise ValueError("sem foto")
         except Exception:
-            get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":chat,"text":a,"parse_mode":"HTML", **({"reply_markup":_rm} if _rm else {})}).encode())
+            get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":chat,"text":a,"parse_mode":"HTML","disable_web_page_preview":"true", **({"reply_markup":_rm} if _rm else {})}).encode())
         visto.add(post); json.dump(sorted(visto), open(VISTO,"w")); _registrar_envio(info); time.sleep(4)
         if "tcl" in a.lower() and re.search(r"\b65\b", a):  # Bruno 24/11: TCL 65 pol avisa no privado
             try: get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":868917098,"text":"TCL 65 em promo: "+a,"parse_mode":"HTML"}).encode())
