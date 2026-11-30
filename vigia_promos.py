@@ -211,7 +211,20 @@ for post,a,info in achados[:4]:
         try:
             if _img and len(a) <= 1000: get(f"https://api.telegram.org/bot{tok}/sendPhoto", urllib.parse.urlencode({"chat_id":chat,"photo":_img,"caption":a,"parse_mode":"HTML", **({"reply_markup":_rm} if _rm else {})}).encode())
             else: raise ValueError("sem foto")
-        except Exception:
+        except Exception as _e1:
+            print("foto por URL falhou:", repr(_e1)[:200], "| tem img:", bool(_img))
+            try:
+                if not (_img and len(a) <= 1000): raise ValueError("sem foto")
+                _bytes = urllib.request.urlopen(urllib.request.Request(_img, headers={"User-Agent":"Mozilla/5.0"}), timeout=20).read()
+                _bd = "----vg" + str(int(time.time())); _nl = "\r\n"
+                _parts = []
+                for _k, _v in {"chat_id":chat,"caption":a,"parse_mode":"HTML", **({"reply_markup":_rm} if _rm else {})}.items():
+                    _parts.append(("--" + _bd + _nl + 'Content-Disposition: form-data; name="' + _k + '"' + _nl + _nl + str(_v) + _nl).encode())
+                _parts.append(("--" + _bd + _nl + 'Content-Disposition: form-data; name="photo"; filename="p.jpg"' + _nl + "Content-Type: image/jpeg" + _nl + _nl).encode() + _bytes + (_nl + "--" + _bd + "--" + _nl).encode())
+                urllib.request.urlopen(urllib.request.Request("https://api.telegram.org/bot" + tok + "/sendPhoto", data=b"".join(_parts), headers={"Content-Type":"multipart/form-data; boundary=" + _bd}), timeout=30).read()
+                visto.add(post); json.dump(sorted(visto), open(VISTO,"w")); _registrar_envio(info); time.sleep(4); continue
+            except Exception as _e2:
+                print("upload da foto falhou:", repr(_e2)[:200])
             get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":chat,"text":a,"parse_mode":"HTML","disable_web_page_preview":"true", **({"reply_markup":_rm} if _rm else {})}).encode())
         visto.add(post); json.dump(sorted(visto), open(VISTO,"w")); _registrar_envio(info); time.sleep(4)
         if "tcl" in a.lower() and re.search(r"\b65\b", a):  # Bruno 24/11: TCL 65 pol avisa no privado
