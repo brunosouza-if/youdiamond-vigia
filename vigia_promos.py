@@ -219,12 +219,12 @@ for post,a,info in achados[:4]:
         _b = _BTN.get(post); _rm = json.dumps({"inline_keyboard": [[{"text": _b[0], "url": _b[1]}]]}) if _b else None
         _img = _IMG.get(post.split(":",1)[-1]) if post.startswith("aliexpress:") else _IMG.get("tg:"+post)
         try:
-            if _img and len(a) <= 1000: get(f"https://api.telegram.org/bot{tok}/sendPhoto", urllib.parse.urlencode({"chat_id":chat,"photo":_img,"caption":a,"parse_mode":"HTML", **({"reply_markup":_rm} if _rm else {})}).encode())
+            if _img and len(re.sub(r'<[^>]+>','',a)) <= 1000: get(f"https://api.telegram.org/bot{tok}/sendPhoto", urllib.parse.urlencode({"chat_id":chat,"photo":_img,"caption":a,"parse_mode":"HTML", **({"reply_markup":_rm} if _rm else {})}).encode())
             else: raise ValueError("sem foto")
         except Exception as _e1:
             print("foto por URL falhou:", repr(_e1)[:200], "| tem img:", bool(_img))
             try:
-                if not (_img and len(a) <= 1000): raise ValueError("sem foto")
+                if not (_img and len(re.sub(r'<[^>]+>','',a)) <= 1000): raise ValueError("sem foto")
                 _bytes = urllib.request.urlopen(urllib.request.Request(_img, headers={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36","Referer":"https://t.me/","Accept":"image/*,*/*"}), timeout=20).read()
                 _bd = "----vg" + str(int(time.time())); _nl = "\r\n"
                 _parts = []
@@ -237,6 +237,16 @@ for post,a,info in achados[:4]:
                 print("upload da foto falhou:", repr(_e2)[:200])
                 try: get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":868917098,"text":"debug foto: "+repr(_e2)[:300]+" | "+str(_img)[:120]}).encode())
                 except Exception: pass
+            if _img:
+                try:
+                    _by = urllib.request.urlopen(urllib.request.Request(_img, headers={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36","Referer":"https://t.me/","Accept":"image/*,*/*"}), timeout=20).read()
+                    _bd2 = "----vh" + str(int(time.time())); _n2 = chr(13) + chr(10)
+                    _pp = [("--" + _bd2 + _n2 + 'Content-Disposition: form-data; name="chat_id"' + _n2 + _n2 + str(chat) + _n2).encode(), ("--" + _bd2 + _n2 + 'Content-Disposition: form-data; name="photo"; filename="p.jpg"' + _n2 + "Content-Type: image/jpeg" + _n2 + _n2).encode() + _by + (_n2 + "--" + _bd2 + "--" + _n2).encode()]
+                    urllib.request.urlopen(urllib.request.Request("https://api.telegram.org/bot" + tok + "/sendPhoto", data=b"".join(_pp), headers={"Content-Type":"multipart/form-data; boundary=" + _bd2}), timeout=30).read()
+                except Exception as _e3:
+                    print("foto avulsa falhou:", repr(_e3)[:200])
+            else:
+                print("sem foto para", post)
             get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":chat,"text":a,"parse_mode":"HTML","disable_web_page_preview":"true", **({"reply_markup":_rm} if _rm else {})}).encode())
         visto.add(post); json.dump(sorted(visto), open(VISTO,"w")); _registrar_envio(info); time.sleep(4)
         if "tcl" in a.lower() and re.search(r"\b65\b", a):  # Bruno 24/11: TCL 65 pol avisa no privado
