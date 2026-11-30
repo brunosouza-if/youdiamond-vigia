@@ -60,6 +60,14 @@ def _precos(t):
     return [pref[0] if pref else vals[0][0]] + [v for v, _ in vals]
 
 achados = []
+_BTN = {}
+def _grp_post(txt):
+    """Grupo (WhatsApp/Telegram) que veio no proprio post original: vai na mensagem (Bruno 30/11)."""
+    ls = []
+    for h in re.findall(r'href="([^"]+)"', txt):
+        h = html.unescape(h)
+        if re.search(r"chat\.whatsapp\.com|t\.me/(\+|joinchat)|whatsapp\.com/channel", h) and h not in ls: ls.append(h)
+    return [f'👥 <a href="{html.escape(h)}">Grupo da promoção</a>' for h in ls[:2]]
 for c in CANAIS:
     try: pg = get(f"https://t.me/s/{c}")
     except Exception as e: continue
@@ -80,10 +88,9 @@ for c in CANAIS:
                                  f"💰 Compra: <b>{br(m)}</b>",
                                  f"🛍 Vender na Shopee: <b>{br(vs)}</b>",
                                  f"🎵 Vender no TikTok: <b>{br(vt)}</b>",
-                                 f"<i>(preço de venda já com taxas, lucro líquido {int(LUCRO*100)}%)</i>",
                                  "",
-                                 f"📊 Facilidade de venda: <b>{n}%</b> ({_rotulo(n)})",
-                                 f"🔗 https://t.me/{post}"])
+                                 f"📊 Facilidade de venda: <b>{n}%</b> ({_rotulo(n)})"] + _grp_post(txt))
+                _BTN[post] = ("Clique para ver o grupo", f"https://t.me/{post}")
                 info = {"post": post, "titulo": " ".join(t.split())[:90], "achado": round(m, 2),
                         "shopee": round(vs, 2), "tiktok": round(vt, 2), "nota": n, "alvo": k}
                 achados.append((post, msg, info)); break
@@ -126,8 +133,9 @@ for q, k in ALI_TERMOS.items():
         top = m <= 0.7*mx and n >= 70
         msg = "\n".join(([("🏷 <b>#COMPRAR</b>")] if top else []) + ["🛒 AliExpress (API própria)", html.escape(" ".join(t.split())[:90]),
                          "", f"💰 Compra: <b>{br(m)}</b>", f"🛍 Vender na Shopee: <b>{br(vs)}</b>", f"🎵 Vender no TikTok: <b>{br(vt)}</b>",
-                         f"<i>(preço de venda já com taxas, lucro líquido {int(LUCRO*100)}%)</i>", "",
-                         f"📊 Facilidade de venda: <b>{n}%</b> ({_rotulo(n)})", f"🔗 https://pt.aliexpress.com/item/{pid}.html"])
+                         "",
+                         f"📊 Facilidade de venda: <b>{n}%</b> ({_rotulo(n)})"])
+        _BTN[post] = ("Ver produto no AliExpress", f"https://pt.aliexpress.com/item/{pid}.html")
         achados.append((post, msg, {"post": post, "titulo": " ".join(t.split())[:90], "achado": round(m,2), "shopee": round(vs,2), "tiktok": round(vt,2), "nota": n, "alvo": k}))
         n_q += 1
         if n_q >= 2: break
@@ -187,16 +195,17 @@ for _i, (post, a, info) in enumerate(achados[:4]):
     _kw = " ".join(re.sub(r"[^a-z0-9\s-]", " ", "".join(c for c in _ud.normalize("NFD", info["titulo"].lower()) if _ud.category(c) != "Mn")).split()[:6])
     _lk = "https://shopee.com.br/search?keyword=" + urllib.parse.quote(_kw)
     _post, _a, _info = achados[_i]
-    achados[_i] = (_post, _a.replace("\n🔗 ", f'\n🔎 <a href="{_lk}">Ver concorrentes na Shopee</a>\n🔗 ', 1), _info)
+    achados[_i] = (_post, _a + '\n🔎 <a href="' + _lk + '">Ver concorrentes na Shopee</a>', _info)
 for post,a,info in achados[:4]:
     if not (tok and chat): print(a); continue
     try:
+        _b = _BTN.get(post); _rm = json.dumps({"inline_keyboard": [[{"text": _b[0], "url": _b[1]}]]}) if _b else None
         _img = _IMG.get(post.split(":",1)[-1]) if post.startswith("aliexpress:") else None
         try:
-            if _img and len(a) <= 1000: get(f"https://api.telegram.org/bot{tok}/sendPhoto", urllib.parse.urlencode({"chat_id":chat,"photo":_img,"caption":a,"parse_mode":"HTML"}).encode())
+            if _img and len(a) <= 1000: get(f"https://api.telegram.org/bot{tok}/sendPhoto", urllib.parse.urlencode({"chat_id":chat,"photo":_img,"caption":a,"parse_mode":"HTML", **({"reply_markup":_rm} if _rm else {})}).encode())
             else: raise ValueError("sem foto")
         except Exception:
-            get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":chat,"text":a,"parse_mode":"HTML"}).encode())
+            get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":chat,"text":a,"parse_mode":"HTML", **({"reply_markup":_rm} if _rm else {})}).encode())
         visto.add(post); json.dump(sorted(visto), open(VISTO,"w")); _registrar_envio(info); time.sleep(4)
         if "tcl" in a.lower() and re.search(r"65", a):  # Bruno 24/11: TCL 65 pol avisa no privado
             try: get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":868917098,"text":"TCL 65 em promo: "+a,"parse_mode":"HTML"}).encode())
