@@ -62,6 +62,14 @@ def _precos(t):
 achados = []
 _IMG = {}
 _BTN = {}
+_EXTRA = {}
+def _link_prod(txt):
+    """Link direto do produto que veio no post (Bruno 30/11): primeiro href que nao e do Telegram nem grupo."""
+    for h in re.findall(r'href="([^"]+)"', txt):
+        h = html.unescape(h)
+        if re.search(r"t\.me/|telegram\.|whatsapp\.com", h): continue
+        return [f'🔗 <a href="{html.escape(h)}">Ver produto</a>']
+    return []
 def _cupom(t):
     """Cupom que veio no post original (Bruno 30/11): vai na mensagem logo abaixo da compra."""
     m = re.search(r"cupom[^A-Za-z0-9]{0,6}([A-Z0-9]{5,20})\b", t, re.I)
@@ -93,12 +101,13 @@ for c in CANAIS:
                 top = m <= 0.7*mx and n >= 70   # preco muito bom e vende facil: etiqueta #COMPRAR (Bruno 24/11)
                 msg = "\n".join(([("🏷 <b>#COMPRAR</b>")] if top else []) + [html.escape(" ".join(t.split())[:90]),
                                  "",
-                                 f"💰 Compra: <b>{br(m)}</b>"] + _cupom(t) + [
+                                 f"💰 Compra: <b>{br(m)}</b>"] + [
                                  f"🛍 Vender na Shopee: <b>{br(vs)}</b>",
                                  f"🎵 Vender no TikTok: <b>{br(vt)}</b>",
                                  "",
                                  f"📊 Facilidade de venda: <b>{n}%</b> ({_rotulo(n)})"] + _grp_post(txt))
                 _BTN[post] = ("Clique para ver o grupo", f"https://t.me/{post}")
+                _EXTRA[post] = _cupom(t) + _link_prod(txt)
                 info = {"post": post, "titulo": " ".join(t.split())[:90], "achado": round(m, 2),
                         "shopee": round(vs, 2), "tiktok": round(vt, 2), "nota": n, "alvo": k}
                 achados.append((post, msg, info)); break
@@ -203,6 +212,7 @@ for _i, (post, a, info) in enumerate(achados[:4]):
     _lk = "https://shopee.com.br/search?keyword=" + urllib.parse.quote(_kw)
     _post, _a, _info = achados[_i]
     achados[_i] = (_post, _a + '\n🔎 <a href="' + _lk + '">Ver concorrentes na Shopee</a>', _info)
+    if _EXTRA.get(_post): achados[_i] = (_post, achados[_i][1] + '\n\n' + '\n'.join(_EXTRA[_post]), _info)
 for post,a,info in achados[:4]:
     if not (tok and chat): print(a); continue
     try:
