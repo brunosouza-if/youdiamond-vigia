@@ -215,7 +215,7 @@ for post,a,info in achados[:4]:
             print("foto por URL falhou:", repr(_e1)[:200], "| tem img:", bool(_img))
             try:
                 if not (_img and len(a) <= 1000): raise ValueError("sem foto")
-                _bytes = urllib.request.urlopen(urllib.request.Request(_img, headers={"User-Agent":"Mozilla/5.0"}), timeout=20).read()
+                _bytes = urllib.request.urlopen(urllib.request.Request(_img, headers={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36","Referer":"https://t.me/","Accept":"image/*,*/*"}), timeout=20).read()
                 _bd = "----vg" + str(int(time.time())); _nl = "\r\n"
                 _parts = []
                 for _k, _v in {"chat_id":chat,"caption":a,"parse_mode":"HTML", **({"reply_markup":_rm} if _rm else {})}.items():
@@ -225,6 +225,8 @@ for post,a,info in achados[:4]:
                 visto.add(post); json.dump(sorted(visto), open(VISTO,"w")); _registrar_envio(info); time.sleep(4); continue
             except Exception as _e2:
                 print("upload da foto falhou:", repr(_e2)[:200])
+                try: get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":868917098,"text":"debug foto: "+repr(_e2)[:300]+" | "+str(_img)[:120]}).encode())
+                except Exception: pass
             get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":chat,"text":a,"parse_mode":"HTML","disable_web_page_preview":"true", **({"reply_markup":_rm} if _rm else {})}).encode())
         visto.add(post); json.dump(sorted(visto), open(VISTO,"w")); _registrar_envio(info); time.sleep(4)
         if "tcl" in a.lower() and re.search(r"\b65\b", a):  # Bruno 24/11: TCL 65 pol avisa no privado
