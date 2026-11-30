@@ -133,6 +133,42 @@ for q, k in ALI_TERMOS.items():
 tok = (os.environ.get("TG_TOKEN") or "").replace("﻿","").strip()
 chat = (os.environ.get("TG_CHAT") or "-5259574389").replace("﻿","").strip()
 print("achados:", len(achados), "| vistos:", len(visto))
+def _concorrente(info, low):
+    """Concorrente real na Shopee (API de afiliados, sem navegador). Busca pelo titulo do achado e so conta anuncio com
+    venda e preco plausivel. Sem credencial (env SHOPEE_APP_ID/SHOPEE_SECRET ou memoria/shopee_afiliado_api.json) ou
+    sem resultado: devolve None e o aviso sai como antes. Heuristica por titulo: o texto avisa para conferir o modelo."""
+    try:
+        import hashlib
+        app, sec = os.environ.get("SHOPEE_APP_ID"), os.environ.get("SHOPEE_SECRET")
+        if not (app and sec):
+            d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "memoria", "shopee_afiliado_api.json")))
+            app, sec = d["app_id"], d["secret"]
+        import unicodedata
+        termo = " ".join(re.sub(r"[^a-z0-9\s-]", " ", "".join(c for c in unicodedata.normalize("NFD", info["titulo"].lower()) if unicodedata.category(c) != "Mn")).split()[:6])
+        q = '{productOfferV2(keyword:%s,sortType:1,limit:30){nodes{productName price sales shopName}}}' % json.dumps(termo)
+        payload = json.dumps({"query": q}, separators=(",", ":")); ts = str(int(time.time()))
+        sig = hashlib.sha256((app + ts + payload + sec).encode()).hexdigest()
+        req = urllib.request.Request("https://open-api.affiliate.shopee.com.br/graphql", payload.encode(), {"Content-Type": "application/json", "Authorization": f"SHA256 Credential={app}, Timestamp={ts}, Signature={sig}"})
+        nodes = json.loads(urllib.request.urlopen(req, timeout=20).read())["data"]["productOfferV2"]["nodes"]
+        tl = info["titulo"].lower()
+        exig = [w for w in re.findall(r"[a-z0-9]{3,}", tl) if w in MARCAS or re.search(r"\d", w)][:3]
+        ok = []
+        for n in nodes:
+            t = n["productName"].lower(); pr = float(str(n["price"]).replace(",", "."))
+            if int(n.get("sales") or 0) >= 5 and 0.5 * info["shopee"] <= pr <= 3 * info["shopee"] and all(w in t for w in exig):
+                ok.append((pr, int(n["sales"])))
+        return min(ok) if ok else None
+    except Exception as e:
+        print("concorrente erro", e); return None
+def _linha_conc(info):
+    c = _concorrente(info, "")
+    if not c: return None
+    pr, v = c; vs = info["shopee"]
+    if vs <= pr * 0.97: ver = "dá: seu preço fica abaixo"; info["nota"] = min(95, info["nota"] + 10)
+    elif vs <= pr * 1.02: ver = "apertado: empata com ele"
+    else: ver = "não dá: ele vende mais barato"; info["nota"] = max(15, info["nota"] - 20)
+    info["concorrente"] = round(pr, 2)
+    return (f"Concorrente Shopee: R$ {pr:,.2f} ({v} vendas) - {ver} (confira o modelo)").replace(",", "X").replace(".", ",").replace("X", ".")
 def _registrar_envio(info):
     try: env = json.load(open(ENVIADOS, encoding="utf-8")) if os.path.exists(ENVIADOS) else []
     except ValueError: env = []
@@ -140,6 +176,10 @@ def _registrar_envio(info):
     env = (env + [info])[-ENVIADOS_MAX:]
     json.dump(env, open(ENVIADOS, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 achados = sorted([x for x in achados if x[2].get('nota',0) >= 65], key=lambda x: -x[2].get('nota',0))  # Bruno 26/11: menos enxurrada, so nota 65+
+for _i, (post, a, info) in enumerate(achados[:4]):
+    _l = _linha_conc(info)
+    if _l:
+        achados[_i] = (post, a.replace("Facilidade de venda:", _l + "\n" + "Facilidade de venda:", 1), info)
 for post,a,info in achados[:4]:
     if not (tok and chat): print(a); continue
     try:
