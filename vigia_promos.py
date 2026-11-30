@@ -7,7 +7,7 @@ ALVOS = {"monitor":420,"smarttag":150,"smart tag":150,"airtag":150,"superframe":
 GATE_BOM = {"fone","headset","tws","earbuds","earphone"}
 BOA_MARCA = r"havit|superframe|super frame|jbl|edifier|soundcore|anker|qcy|baseus|sony|jabra|philips|haylou|1more|moondrop|sennheiser|bose|airpods|apple|samsung|galaxy buds|redmi buds|xiaomi|lenovo|ugreen|hyperx|logitech|razer|steelseries|corsair|redragon|fifine|motorola|harman|marshall|skullcandy|oneplus|realme|nothing|tozo|soundpeats|lg tone|jlab"
 # Demanda base por categoria na Shopee (0-100): giro rapido e ticket baixo pontuam mais.
-DEMANDA = {"smarttag":65,"smart tag":65,"airtag":65,"cabo":85,"carregador":85,"fone":85,"mouse":80,"teclado":75,"headset":75,"controle":75,"gamepad":75,"joystick":75,"ugreen":85,"f75":70,"aula":70,"easysmx":75,"hyperx":75,"echo dot":70,"gamesir":70,"8bitdo":70,"fifine":65,
+DEMANDA = {"monitor":75,"smarttag":65,"smart tag":65,"airtag":65,"cabo":85,"carregador":85,"fone":85,"mouse":80,"teclado":75,"headset":75,"controle":75,"gamepad":75,"joystick":75,"ugreen":85,"f75":70,"aula":70,"easysmx":75,"hyperx":75,"echo dot":70,"gamesir":70,"8bitdo":70,"fifine":65,
            "caixa de som":70,"smartwatch":65,"powerbank":70,"power bank":70,"webcam":65,"microfone":65,"ssd":65,"nvme":65,"memória":60,"memoria":60,"ddr4":60,"ddr5":60,"hd externo":60,
            "action figure":55,"tv box":55,"roteador":55,"rádio":50,"radio":50,"walkie":50,"placa de v":45,"rtx":45,"gtx":45,"radeon":45,"processador":45,"ryzen":45,"fonte":50,"gabinete":45,"water cooler":45,"placa m":45,"tv ":60,"smart tv":60,"televis":60,"notebook":55,"celular":65,"smartphone":65,"iphone":65,"galaxy":65,"xiaomi":70,"redmi":70,"poco":65,"tablet":55,"ipad":55,"console":55,"playstation":55,"ps5":55,"xbox":50,"alexa":70,"kindle":55,"soundbar":50,"projetor":50,"cadeira gamer":45,"impressora":45,"carregador port":75,"hub usb":70,"suporte":60}
 MARCAS = ["ugreen","hyperx","baseus","logitech","redragon","kingston","samsung","xiaomi","jbl","echo","amazon","aula","8bitdo","gamesir","fifine","razer","sandisk","wd ","crucial","anker","tp-link","intelbras"]
@@ -71,7 +71,7 @@ for c in CANAIS:
         precos = _precos(t)
         for k, mx in ALVOS.items():
             if k in GATE_BOM and not re.search(BOA_MARCA, low): continue  # Bruno 24/11: fone so de marca boa
-            if re.search(r"\b"+re.escape(k)+r"s?\b", low) and not re.search(r"suporte (de|para|pra) monitor|bra[çc]o|controle de |hidratante|facial|creme|shampoo|perfume|roupa|feminin|masculin|camis|blusa|vestido|calça|calca|bermuda|jaqueta|moletom|cueca|legging|saia|suti|sapato|tênis|tenis|sandália|sandalia|chinelo", low) and precos and precos[0] <= mx:
+            if re.search(r"\b"+re.escape(k)+r"s?\b", low) and not re.search(r"suporte (de|para|pra) monitor|bra[çc]o|controle de (umidade|temperatura|acesso|pragas|peso|ar |tr[aá]fego)|hidratante|facial|creme|shampoo|perfume|roupa|feminin|masculin|camis|blusa|vestido|calça|calca|bermuda|jaqueta|moletom|cueca|legging|saia|suti|sapato|tênis|tenis|sandália|sandalia|chinelo", low) and precos and precos[0] <= mx:
                 m = precos[0]; vs = _venda(m,'shopee'); vt = _venda(m,'tiktok'); n = _nota(k, low, m, mx, vs)
                 br = lambda v: f"R$ {v:,.2f}".replace(",","X").replace(".",",").replace("X",".")
                 top = m <= 0.7*mx and n >= 70   # preco muito bom e vende facil: etiqueta #COMPRAR (Bruno 24/11)
