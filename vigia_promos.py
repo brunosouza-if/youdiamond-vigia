@@ -61,6 +61,11 @@ def _precos(t):
 
 achados = []
 _BTN = {}
+def _cupom(t):
+    """Cupom que veio no post original (Bruno 30/11): vai na mensagem logo abaixo da compra."""
+    m = re.search(r"cupom[^A-Za-z0-9]{0,6}([A-Z0-9]{5,20})\b", t, re.I)
+    if m and re.search(r"[0-9]", m.group(1)) and m.group(1).upper() == m.group(1): return [f"🎟 Cupom: <code>{m.group(1)}</code>"]
+    return []
 def _grp_post(txt):
     """Grupo (WhatsApp/Telegram) que veio no proprio post original: vai na mensagem (Bruno 30/11)."""
     ls = []
@@ -85,7 +90,7 @@ for c in CANAIS:
                 top = m <= 0.7*mx and n >= 70   # preco muito bom e vende facil: etiqueta #COMPRAR (Bruno 24/11)
                 msg = "\n".join(([("🏷 <b>#COMPRAR</b>")] if top else []) + [html.escape(" ".join(t.split())[:90]),
                                  "",
-                                 f"💰 Compra: <b>{br(m)}</b>",
+                                 f"💰 Compra: <b>{br(m)}</b>"] + _cupom(t) + [
                                  f"🛍 Vender na Shopee: <b>{br(vs)}</b>",
                                  f"🎵 Vender no TikTok: <b>{br(vt)}</b>",
                                  "",
@@ -207,7 +212,7 @@ for post,a,info in achados[:4]:
         except Exception:
             get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":chat,"text":a,"parse_mode":"HTML", **({"reply_markup":_rm} if _rm else {})}).encode())
         visto.add(post); json.dump(sorted(visto), open(VISTO,"w")); _registrar_envio(info); time.sleep(4)
-        if "tcl" in a.lower() and re.search(r"65", a):  # Bruno 24/11: TCL 65 pol avisa no privado
+        if "tcl" in a.lower() and re.search(r"\b65\b", a):  # Bruno 24/11: TCL 65 pol avisa no privado
             try: get(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({"chat_id":868917098,"text":"TCL 65 em promo: "+a,"parse_mode":"HTML"}).encode())
             except Exception as e: print("erro privado", e)
     except Exception as e:
