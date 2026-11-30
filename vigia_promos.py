@@ -182,6 +182,12 @@ for _i, (post, a, info) in enumerate(achados[:4]):
     _l = _linha_conc(info)
     if _l:
         achados[_i] = (post, a.replace("Facilidade de venda:", _l + "\n" + "Facilidade de venda:", 1), info)
+    # Bruno 30/11: link que abre a busca do produto na Shopee (lista de concorrentes com um toque)
+    import unicodedata as _ud
+    _kw = " ".join(re.sub(r"[^a-z0-9\s-]", " ", "".join(c for c in _ud.normalize("NFD", info["titulo"].lower()) if _ud.category(c) != "Mn")).split()[:6])
+    _lk = "https://shopee.com.br/search?keyword=" + urllib.parse.quote(_kw)
+    _post, _a, _info = achados[_i]
+    achados[_i] = (_post, _a.replace("\n🔗 ", f'\n🔎 <a href="{_lk}">Ver concorrentes na Shopee</a>\n🔗 ', 1), _info)
 for post,a,info in achados[:4]:
     if not (tok and chat): print(a); continue
     try:
