@@ -202,6 +202,29 @@ def _registrar_envio(info):
     env = (env + [info])[-ENVIADOS_MAX:]
     json.dump(env, open(ENVIADOS, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 achados = sorted([x for x in achados if x[2].get('nota',0) >= 65], key=lambda x: -x[2].get('nota',0))  # Bruno 26/11: menos enxurrada, so nota 65+
+def _chave_promo(post, info):
+    cup = "".join(x for x in _EXTRA.get(post, []) if "Cupom" in x)
+    return (info.get("alvo"), round(float(info.get("achado", 0))), cup)
+def _sem_repetidas(lista):
+    """Bruno 02/12: mesma promocao (mesmo produto, preco e cupom) vinda de grupos diferentes so sai uma vez em 48h."""
+    try: env = json.load(open(ENVIADOS, encoding="utf-8")) if os.path.exists(ENVIADOS) else []
+    except ValueError: env = []
+    corte = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=48)
+    vistas = set()
+    for e in env:
+        try:
+            if datetime.datetime.fromisoformat(e["quando"]) >= corte: vistas.add((e.get("alvo"), round(float(e.get("achado", 0))), "".join(e.get("cupom_txt", "")) if isinstance(e.get("cupom_txt"), list) else (e.get("cupom_txt") or "")))
+        except Exception: pass
+    out = []
+    for x in lista:
+        k = _chave_promo(x[0], x[2])
+        x[2]["cupom_txt"] = k[2]
+        if k in vistas:
+            visto.add(x[0]); continue
+        vistas.add(k); out.append(x)
+    json.dump(sorted(visto), open(VISTO, "w"))
+    return out
+achados = _sem_repetidas(achados)
 for _i, (post, a, info) in enumerate(achados[:4]):
     _l = _linha_conc(info)
     if _l:
